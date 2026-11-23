@@ -1,96 +1,91 @@
 {
-  "weekMonday": "2026-11-16",
+  "weekMonday": "2026-11-23",
   "days": {
-    "2026-11-16": {
+    "2026-11-23": {
       "items": [
         {
-          "name": "Sült zöldség krémleves kolbászmorzsával",
+          "name": "Gesztenye krémleves túrós rétessel",
           "price": "990 Ft",
           "category": "soup"
         },
         {
-          "name": "Konyakos karaj steak, baconös kelbimbó és röszti",
+          "name": "Gyros tál",
           "price": "1990 Ft",
           "category": "main"
         },
         {
-          "name": "Somlói tortaszelet",
+          "name": "Gundel palacsinta",
           "price": "1390 Ft",
           "category": "dessert"
         }
       ]
     },
-    "2026-11-17": {
+    "2026-11-24": {
       "items": [
         {
-          "name": "Marha esszencia rizstésztával",
+          "name": "Kelbimbó leves baconnel és burgonyagombóccal",
           "price": "990 Ft",
           "category": "soup"
         },
         {
-          "name": "Fokhagymás lángos lepény, mediterrán csirkemell, saláta válogatás",
+          "name": "Cheddar bundás gouda burgonya pürével",
           "price": "1990 Ft",
           "category": "main"
         },
         {
-          "name": "Somlói tortaszelet",
+          "name": "Gundel palacsinta",
           "price": "1390 Ft",
           "category": "dessert"
         }
       ]
     },
-    "2026-11-18": {
+    "2026-11-25": {
       "items": [
         {
-          "name": "Bazsalikomos paradicsomleves cukkinivel, padlizsánnal",
+          "name": "Meleg gyümölcsleves",
           "price": "990 Ft",
           "category": "soup"
         },
         {
-          "name": "Penne arrabiata szezám bundás csirkével és parmezánnal",
+          "name": "Fokhagymás tarja pecsenye krokettel és salátával",
           "price": "1990 Ft",
           "category": "main"
         },
         {
-          "name": "Somlói tortaszelet",
+          "name": "Gundel palacsinta",
           "price": "1390 Ft",
           "category": "dessert"
         }
       ]
     },
-    "2026-11-19": {
+    "2026-11-26": {
       "items": [
         {
-          "name": "Gulyásleves szarvasgombás sztrapacskával",
+          "name": "Tárkonyos csirkeragu leves",
           "price": "990 Ft",
           "category": "soup"
         },
         {
-          "name": "Bakonyi karaj rizspiláffal",
+          "name": "Vas lapos csirkemell fűszeres rizs és tatár",
           "price": "1990 Ft",
           "category": "main"
         },
         {
-          "name": "Somlói tortaszelet",
+          "name": "Gundel palacsinta",
           "price": "1390 Ft",
           "category": "dessert"
         }
       ]
     },
-    "2026-11-20": {
+    "2026-11-27": {
       "items": [
         {
-          "name": "Vaníliás körteleves",
-          "price": "990 Ft",
+          "name": "-MENÜSZÜNET: Az étterem 16:00-kor nyit!-",
+          "price": null,
           "category": "soup"
         },
         {
-          "name": "Nashville burger szalmával",
-          "price": "1990 Ft",
-          "category": "main"
-        },
-        {
-          "name": "Somlói tortaszelet",
+          "name": "Gundel palacsinta",
           "price": "1390 Ft",
           "category": "dessert"
         }
