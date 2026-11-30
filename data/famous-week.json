@@ -1,91 +1,96 @@
 {
-  "weekMonday": "2026-11-23",
+  "weekMonday": "2026-11-30",
   "days": {
-    "2026-11-23": {
+    "2026-11-30": {
       "items": [
         {
-          "name": "Gesztenye krémleves túrós rétessel",
+          "name": "Mézes gyömbéres csirkeragu leves",
           "price": "990 Ft",
           "category": "soup"
         },
         {
-          "name": "Gyros tál",
+          "name": "Orly bundás karaj aszalt paradicsomos illatos rizzsel",
           "price": "1990 Ft",
           "category": "main"
         },
         {
-          "name": "Gundel palacsinta",
+          "name": "Baileys meggy tiramisu",
           "price": "1390 Ft",
           "category": "dessert"
         }
       ]
     },
-    "2026-11-24": {
+    "2026-12-01": {
       "items": [
         {
-          "name": "Kelbimbó leves baconnel és burgonyagombóccal",
+          "name": "Szarvasgombás gesztenyés burgonya leves",
           "price": "990 Ft",
           "category": "soup"
         },
         {
-          "name": "Cheddar bundás gouda burgonya pürével",
+          "name": "Tandoori csirke fokhagymás muffinnal és steakburgonyával",
           "price": "1990 Ft",
           "category": "main"
         },
         {
-          "name": "Gundel palacsinta",
+          "name": "Baileys meggy tiramisu",
           "price": "1390 Ft",
           "category": "dessert"
         }
       ]
     },
-    "2026-11-25": {
+    "2026-12-02": {
       "items": [
         {
-          "name": "Meleg gyümölcsleves",
+          "name": "Szárnyas consommé májgombóccal",
           "price": "990 Ft",
           "category": "soup"
         },
         {
-          "name": "Fokhagymás tarja pecsenye krokettel és salátával",
+          "name": "Cheddar bundás csirke crispers és penne puttanesca",
           "price": "1990 Ft",
           "category": "main"
         },
         {
-          "name": "Gundel palacsinta",
+          "name": "Baileys meggy tiramisu",
           "price": "1390 Ft",
           "category": "dessert"
         }
       ]
     },
-    "2026-11-26": {
+    "2026-12-03": {
       "items": [
         {
-          "name": "Tárkonyos csirkeragu leves",
+          "name": "Sült fokhagyma krémleves",
           "price": "990 Ft",
           "category": "soup"
         },
         {
-          "name": "Vas lapos csirkemell fűszeres rizs és tatár",
+          "name": "Tejszínes csirkeragu körtés burgonyakrémmel",
           "price": "1990 Ft",
           "category": "main"
         },
         {
-          "name": "Gundel palacsinta",
+          "name": "Baileys meggy tiramisu",
           "price": "1390 Ft",
           "category": "dessert"
         }
       ]
     },
-    "2026-11-27": {
+    "2026-12-04": {
       "items": [
         {
-          "name": "-MENÜSZÜNET: Az étterem 16:00-kor nyit!-",
-          "price": null,
+          "name": "Körte krémleves mandulaforgáccsal",
+          "price": "990 Ft",
           "category": "soup"
         },
         {
-          "name": "Gundel palacsinta",
+          "name": "Pulled beef burger szalmakrumplival",
+          "price": "1990 Ft",
+          "category": "main"
+        },
+        {
+          "name": "Baileys meggy tiramisu",
           "price": "1390 Ft",
           "category": "dessert"
         }
