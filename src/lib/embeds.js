@@ -1,4 +1,4 @@
-import { EmbedBuilder } from 'discord.js';
+import { EmbedBuilder, ContainerBuilder, SeparatorSpacingSize } from 'discord.js';
 import { restaurantLogoUrl } from './menumApi.js';
 import { POLL_NOT_GOING, POLL_PLACES, MIN_VOTES_FOR_WINNER } from './pollStore.js';
 
@@ -86,31 +86,63 @@ function computeMenuTotal(items) {
   };
 }
 
-const ITEM_EMOJI = { soup: '🥣', main: '🍖', dessert: '🍰', other: '🍴' };
-const RESTAURANT_EMOJI = { 'famous-steakbisztro': '🥩' };
+const MAX_DIGEST_ITEMS = 5;
 
-// Kompakt oszlop egy étteremhez a napi táblázatos poszthoz (menü + összár).
-function digestColumn(menu) {
-  const lines = menu.items.map((item) => {
-    const price = item.menuPrice || item.price;
-    return `${ITEM_EMOJI[item.category] || '🍴'} ${item.name}${price ? ` — ${price}` : ''}`;
-  });
-  const total = computeMenuTotal(menu.items);
-  if (total) {
-    lines.push(`\n💰 **${total.withoutDessert} Ft** _(+12%: ${total.withoutDessertPlusService})_`);
-    if (total.withDessert != null) lines.push(`+ desszert: **${total.withDessert} Ft** _(+12%: ${total.withDessertPlusService})_`);
-  }
-  const emoji = RESTAURANT_EMOJI[menu.restaurant.id] || '🍽️';
-  return { name: `${emoji} ${menu.restaurant.name}`, value: lines.join('\n').slice(0, 1024), inline: true };
+function shortPrice(price) {
+  return price.replace(/\s*Ft\b/g, '').replace(/(\d)\s*fogás:\s*/g, '$1 fogás ').replace(/,\s*/g, ' · ');
 }
 
-// A napi menü egyetlen embedben, az éttermek egymás mellett táblázatos oszlopokban, plusz a Pipi.
-export function buildCombinedDigestEmbed(selected, dateStr) {
-  const embed = new EmbedBuilder().setColor(0xe67e22).setTitle(`🍲 Mai menü — ${dateStr}`);
-  for (const menu of selected) embed.addFields(digestColumn(menu));
-  embed.addFields({ name: '🍗 Pipi Szeged', value: 'Gyros & streetfood\nSzavazz rá lent! 🗳️', inline: true });
-  embed.setFooter({ text: 'Szeged • napi menü' });
-  return embed;
+const DIGEST_ACCENT = 0xe53935;
+const DIGEST_ALERT_ACCENT = 0x6d4c26;
+
+function digestItems(menu) {
+  const daily = menu.items.filter((i) => i.menuType === 'Napi menü');
+  return (daily.length ? daily : menu.items).slice(0, MAX_DIGEST_ITEMS);
+}
+
+function digestPriceText(menu, items) {
+  const total = computeMenuTotal(menu.items);
+  if (total) {
+    const lines = [`**${total.withoutDessert} Ft** · szervizdíjjal ${total.withoutDessertPlusService} Ft`];
+    if (total.withDessert != null) lines.push(`-# desszerttel ${total.withDessert} Ft · szervizdíjjal ${total.withDessertPlusService} Ft`);
+    return lines.join('\n');
+  }
+  const menuPrice = items.find((i) => i.menuPrice)?.menuPrice;
+  return menuPrice ? `**${shortPrice(menuPrice)} Ft**` : null;
+}
+
+function huDate(dateStr) {
+  return new Intl.DateTimeFormat('hu-HU', { month: 'long', day: 'numeric', weekday: 'long', timeZone: 'UTC' }).format(
+    new Date(`${dateStr}T12:00:00Z`),
+  );
+}
+
+export function buildDigestContainer(selected, dateStr, { alert = false } = {}) {
+  const container = new ContainerBuilder().setAccentColor(alert ? DIGEST_ALERT_ACCENT : DIGEST_ACCENT);
+  selected.forEach((menu, idx) => {
+    if (idx > 0) container.addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Large));
+    const items = digestItems(menu);
+    const logo = menu.restaurant.logoUrl || restaurantLogoUrl(menu.restaurant.id);
+    container.addSectionComponents((s) =>
+      s
+        .addTextDisplayComponents((t) => t.setContent(`### ${menu.restaurant.name}\n-# ${huDate(dateStr)} · napi menü`))
+        .setThumbnailAccessory((th) => th.setURL(logo)),
+    );
+    container.addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+    container.addTextDisplayComponents((t) =>
+      t.setContent(items.map((i) => (i.price ? `${i.name} — **${shortPrice(i.price)} Ft**` : i.name)).join('\n')),
+    );
+    const price = digestPriceText(menu, items);
+    if (price) {
+      container.addSeparatorComponents((s) => s.setDivider(false).setSpacing(SeparatorSpacingSize.Small));
+      container.addTextDisplayComponents((t) => t.setContent(price));
+    }
+  });
+  return container;
+}
+
+export function buildInfoContainer(title, text) {
+  return new ContainerBuilder().addTextDisplayComponents((t) => t.setContent(`### ${title}\n${text}`));
 }
 
 export function buildMenuEmbed(menu, { index, total, dateLabel }) {
@@ -163,8 +195,7 @@ function pollVoterLabel(v) {
 export function buildPollEmbed(dateStr, votes = {}) {
   const embed = new EmbedBuilder()
     .setColor(0x2ecc71)
-    .setTitle('🍽️ Ki jön kajálni?')
-    .setFooter({ text: `Szavazás — ${dateStr}` });
+    .setTitle('Ki jön kajálni?');
 
   const entries = Object.values(votes);
   const lines = [];
@@ -175,7 +206,7 @@ export function buildPollEmbed(dateStr, votes = {}) {
   const notGoing = entries.filter((v) => v.place === POLL_NOT_GOING).map((v) => v.username);
   if (notGoing.length) lines.push(`❌ **Nem megyek** — ${notGoing.join(', ')}`);
 
-  const votesText = lines.length ? lines.join('\n') : '_Még senki nem szavazott — válassz lent hova és mikor!_';
+  const votesText = lines.length ? lines.join('\n') : '_Még senki nem szavazott._';
 
   let winnerText = '';
   if (entries.length >= MIN_VOTES_FOR_WINNER) {
@@ -192,7 +223,7 @@ export function buildPollEmbed(dateStr, votes = {}) {
   }
 
   embed.setDescription(
-    `Szavazz lent: **hova** jössz kajálni és **mikor** (a napi menü 12:00–14:00 között van). Legalább ${MIN_VOTES_FOR_WINNER} szavazatnál kihirdetjük a nyerőt. A holnapi posztnál a szavazás törlődik.\n\n${votesText}${winnerText}`,
+    `Hova és mikor jössz? (12:00–14:00)\n\n${votesText}${winnerText}`,
   );
 
   return embed;

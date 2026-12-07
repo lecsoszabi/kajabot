@@ -2,8 +2,8 @@ import { budapestNow } from './menumApi.js';
 import { hasCurrentWeekData, saveFamousWeek } from './famousStore.js';
 import { scrapeFamousMenu } from './famousScraper.js';
 
-const TICK_MS = 30 * 60 * 1000; // 30 percenként vizsgálja, hogy kell-e egyáltalán próbálkozni
-const HOURLY_RETRY_MS = 60 * 60 * 1000;
+const TICK_MS = 10 * 60 * 1000;
+const HOURLY_RETRY_MS = 15 * 60 * 1000;
 // A Famous mindig hétfőn posztolja a heti menüt, de az időpont ingadozik (megfigyelve: 7-11 óra
 // magyar idő között) — hétfőn kellő korai kezdéssel próbálkozunk; ha addig nem jönne ki, kedden
 // és szerdán is (tartalékként), utána viszont leállunk a következő hétig.

@@ -1,6 +1,7 @@
 import { budapestNow } from './menumApi.js';
 import { combinedMenusWithItems } from './famousStore.js';
-import { buildCombinedDigestEmbed, buildInfoEmbed, buildPollEmbed } from './embeds.js';
+import { TextDisplayBuilder, MessageFlags } from 'discord.js';
+import { buildDigestContainer, buildInfoContainer, buildPollEmbed } from './embeds.js';
 import { buildPollComponents } from './components.js';
 import { getAllConfiguredGuilds, deleteGuildConfig } from './guildConfig.js';
 import { getPoll, savePoll } from './pollStore.js';
@@ -26,8 +27,6 @@ const STALE_CONFIG_CODES = new Set([
 ]);
 
 const GYROS_ALERT_RE = /gyros|kebab/i;
-const POOP_BORDER = '💩'.repeat(14);
-const POOP_COLOR = 0x6d4c26;
 
 function hasGyrosAlert(selected) {
   return selected.some((menu) => menu.items.some((item) => GYROS_ALERT_RE.test(item.name)));
@@ -42,44 +41,38 @@ export async function selectFeaturedMenus(dateStr, featuredIds) {
   return featuredIds.map((id) => menus.find((m) => m.restaurant.id === id)).filter(Boolean);
 }
 
-export async function buildDailyDigestPayload(dateStr, featuredIds) {
+// mention: 'ping' (új poszt, @everyone pingel), 'silent' (szerkesztés, @everyone látszik de nem pingel),
+// 'none' (teszt-előnézet, @everyone nélkül). Hibaüzenetnél (nincs menü) soha nincs @everyone.
+export async function buildDailyDigestPayload(dateStr, featuredIds, { mention = 'none' } = {}) {
+  let container;
+  let headline = null;
+
   if (!featuredIds?.length) {
-    return {
-      embeds: [buildInfoEmbed('Nincs beállított étterem', 'Futtasd le a `/setup` parancsot a kiemelt éttermek kiválasztásához.')],
-    };
+    container = buildInfoContainer('Nincs beállított étterem', 'Futtasd le a `/setup` parancsot a kiemelt éttermek kiválasztásához.');
+  } else {
+    const selected = await selectFeaturedMenus(dateStr, featuredIds);
+    if (!selected.length) {
+      container = buildInfoContainer('Nincs találat', `A kiemelt éttermek egyike sem szerepel a mai (${dateStr}) menüsorban.`);
+    } else {
+      const alert = hasGyrosAlert(selected);
+      container = buildDigestContainer(selected, dateStr, { alert });
+      headline = alert ? '🚨💩 **Fosatós gyros riadó** 💩🚨' : 'Megjött a mai menü 🍽️';
+    }
   }
 
-  const selected = await selectFeaturedMenus(dateStr, featuredIds);
+  const hasMenu = Boolean(headline);
+  const components = [];
+  if (hasMenu) components.push(new TextDisplayBuilder().setContent(mention === 'none' ? headline : `@everyone ${headline}`));
+  components.push(container);
 
-  if (!selected.length) {
-    return {
-      embeds: [
-        buildInfoEmbed(
-          'Nincs találat',
-          `A kiemelt éttermek egyike sem szerepel a mai (${dateStr}) menüsorban.`,
-        ),
-      ],
-    };
-  }
-
-  const embed = buildCombinedDigestEmbed(selected, dateStr);
-
-  const alert = hasGyrosAlert(selected);
-  if (alert) embed.setColor(POOP_COLOR);
-
-  const baseContent = `🍲 **Mai menü — ${dateStr}**`;
-  const content = alert
-    ? `${POOP_BORDER}\n🚨💩 FOSATÓS GYROS RIADÓ 💩🚨\n${baseContent}\n${POOP_BORDER}`
-    : baseContent;
-
-  return { content, embeds: [embed] };
-}
-
-// A napi menü tartalmához @everyone-t fűz (csak ha van tényleges menü-tartalom, hibaüzenetnél nem).
-function withEveryone(payload) {
-  return payload.content
-    ? { ...payload, content: `@everyone ${payload.content}`, allowedMentions: { parse: ['everyone'] } }
-    : payload;
+  return {
+    hasMenu,
+    payload: {
+      components,
+      flags: MessageFlags.IsComponentsV2,
+      allowedMentions: { parse: mention === 'ping' && hasMenu ? ['everyone'] : [] },
+    },
+  };
 }
 
 // Törli a tegnapi szavazás-üzenetet (ha még megvan) és nyit egy újat a mai napra — csak a
@@ -120,8 +113,8 @@ async function postDailyMenus(client, dateStr) {
     try {
       const channel = await client.channels.fetch(guildCfg.channelId);
       const selected = await selectFeaturedMenus(dateStr, guildCfg.featuredRestaurants);
-      const payload = await buildDailyDigestPayload(dateStr, guildCfg.featuredRestaurants);
-      const message = await channel.send(withEveryone(payload));
+      const { payload, hasMenu } = await buildDailyDigestPayload(dateStr, guildCfg.featuredRestaurants, { mention: 'ping' });
+      const message = await channel.send(payload);
 
       // elmentjük az üzenetet + mely éttermek adata került bele, hogy később kiegészíthessük, ha egy
       // hiányzó étterem (pl. Famous) menüje csak a poszt után érkezik meg. `pinged` = volt-e valódi
@@ -131,7 +124,7 @@ async function postDailyMenus(client, dateStr) {
         channelId: channel.id,
         date: dateStr,
         includedIds: selected.map((m) => m.restaurant.id),
-        pinged: Boolean(payload.content),
+        pinged: hasMenu,
       });
       console.log(`Napi menü poszt elküldve (${dateStr}), guild ${guildCfg.guildId} — ${selected.length}/${guildCfg.featuredRestaurants.length} étterem.`);
 
@@ -157,7 +150,6 @@ async function patchIncompleteDailyPosts(client, dateStr) {
       if (selected.length <= record.includedIds.length) continue; // nincs új adat
 
       const channel = await client.channels.fetch(record.channelId);
-      const payload = await buildDailyDigestPayload(dateStr, guildCfg.featuredRestaurants);
       const includedIds = selected.map((m) => m.restaurant.id);
 
       if (!record.pinged) {
@@ -165,8 +157,9 @@ async function patchIncompleteDailyPosts(client, dateStr) {
         // posztot küldünk valódi @everyone pinggel, a régi placeholdert pedig eltávolítjuk
         const oldMessage = await channel.messages.fetch(record.messageId).catch(() => null);
         if (oldMessage) await oldMessage.delete().catch(() => {});
-        const message = await channel.send(withEveryone(payload));
-        saveDailyPost(guildCfg.guildId, { ...record, messageId: message.id, includedIds, pinged: Boolean(payload.content) });
+        const { payload, hasMenu } = await buildDailyDigestPayload(dateStr, guildCfg.featuredRestaurants, { mention: 'ping' });
+        const message = await channel.send(payload);
+        saveDailyPost(guildCfg.guildId, { ...record, messageId: message.id, includedIds, pinged: hasMenu });
         console.log(`Napi menü poszt (friss, pinggel) kiküldve utólag (${dateStr}), guild ${guildCfg.guildId} — ${selected.length}/${guildCfg.featuredRestaurants.length} étterem.`);
         continue;
       }
@@ -179,7 +172,8 @@ async function patchIncompleteDailyPosts(client, dateStr) {
       }
       // meglévő, már pingelt poszt: helyben szerkesztjük, hogy ne kapjon mindenki dupla értesítést
       // (az @everyone szöveg marad, de a `parse: []` miatt nem pingel újra)
-      await message.edit({ ...withEveryone(payload), allowedMentions: { parse: [] } });
+      const { payload } = await buildDailyDigestPayload(dateStr, guildCfg.featuredRestaurants, { mention: 'silent' });
+      await message.edit(payload);
       saveDailyPost(guildCfg.guildId, { ...record, includedIds });
       console.log(`Napi menü poszt kiegészítve (${dateStr}), guild ${guildCfg.guildId} — ${selected.length}/${guildCfg.featuredRestaurants.length} étterem.`);
     } catch (err) {

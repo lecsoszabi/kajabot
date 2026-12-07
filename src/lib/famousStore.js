@@ -6,17 +6,19 @@ import { cached } from './cache.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_FILE = path.join(__dirname, '..', '..', 'data', 'famous-week.json');
-const REMOTE_TTL_MS = 10 * 60 * 1000;
+const REMOTE_TTL_MS = 2 * 60 * 1000;
 
 export const FAMOUS_RESTAURANT = {
   id: 'famous-steakbisztro',
   name: 'Famous Steakbisztró',
   url: 'https://www.facebook.com/famousszeged',
+  logoUrl: 'https://famousszeged.hu/wp-content/uploads/2025/10/flaticon-famous-300x300.png',
   description: 'Szegedi steakhouse — heti menü Facebookról, kézzel frissítve a /famousheti paranccsal.',
 };
 
 async function loadRemoteWeek() {
-  const res = await fetch(process.env.FAMOUS_DATA_URL);
+  const sep = process.env.FAMOUS_DATA_URL.includes('?') ? '&' : '?';
+  const res = await fetch(`${process.env.FAMOUS_DATA_URL}${sep}cb=${Date.now()}`, { cache: 'no-store' });
   if (!res.ok) throw new Error(`Famous remote adat hiba (${res.status})`);
   return res.json();
 }

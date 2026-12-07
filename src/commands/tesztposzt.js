@@ -12,8 +12,13 @@ export async function execute(interaction) {
   await interaction.deferReply();
   const { dateStr } = budapestNow();
   const cfg = getGuildConfig(interaction.guildId);
-  const payload = await buildDailyDigestPayload(dateStr, cfg?.featuredRestaurants);
-  await interaction.editReply(payload);
+  const { payload } = await buildDailyDigestPayload(dateStr, cfg?.featuredRestaurants);
+  try {
+    await interaction.editReply(payload);
+  } catch {
+    await interaction.deleteReply().catch(() => {});
+    await interaction.followUp(payload);
+  }
 
   if (cfg?.channelId) {
     try {
