@@ -56,7 +56,7 @@ export async function buildDailyDigestPayload(dateStr, featuredIds, { mention = 
     } else {
       const alert = hasGyrosAlert(selected);
       container = buildDigestContainer(selected, dateStr, { alert });
-      headline = alert ? '🚨💩 **Fosatós gyros riadó** 💩🚨' : 'Megjött a mai menü 🍽️';
+      headline = alert ? '🚨💩 Fosatós gyros riadó 💩🚨' : 'Megjött a mai menü 🍽️';
     }
   }
 
